@@ -1,0 +1,11 @@
+dataset,our_protocol,ours,published,published_protocol,matched,verdict
+GDPH&SYSUCC,authors' 5 folds (same as HoVer-Trans),"AUC 0.962+-0.007 (pooled 0.959, 0.950-0.968); ACC 0.907 SENS 0.938 SPEC 0.860 F1 0.927","Mo 2023 HoVer-Trans: AUC 0.924+-0.016, ACC 0.893, SENS 0.926, SPEC 0.836, F1 0.916","authors' 5 folds, image-level",True,higher on all 5 metrics
+GDPH&SYSUCC,near-duplicate-grouped 5 folds (stricter),"AUC 0.952+-0.015 (pooled 0.951, 0.941-0.961); ACC 0.900 SENS 0.948 SPEC 0.813 F1 0.923",Mo 2023 HoVer-Trans: AUC 0.924+-0.016,authors' folds (leakier than ours),False,higher even under the stricter protocol
+GDPH&SYSUCC,"EXTERNAL: trained on 5 other datasets only, frozen before unblinding (primary set)",AUC 0.910 (0.896-0.925),Cho 2026 USV-TTA: AUC 0.813,"external, domain shift",True,higher
+BUSI-WHU,"10-fold, near-duplicate/patient-grouped, pooled out-of-fold",AUC 0.915 (0.891-0.935),Antu 2026: AUC 0.828-0.834,"10-fold patient-grouped, pooled out-of-fold",True,higher
+BUSI-WHU,as above,AUC 0.915 (0.891-0.935),Al Shafi 2026 (preprint): AUC 0.949+-0.003,"one grouped partition, 143 test images, 3 seeds",False,lower (not protocol-matched)
+BUSI,"5-fold, near-duplicate-grouped",AUC 0.945 (0.924-0.965),Chakir 2026 (preprint): AUC 0.887+-0.018,group-aware nested CV,True,higher
+BUSI,as above,AUC 0.945 (0.924-0.965),Al-Tam 2026 0.971; Zhou 2024 0.977,image-level random split / CV (near-duplicates leak),False,"lower (leaky protocols, not comparable)"
+BUS-BRA,official 5 folds,AUC 0.943 (0.929-0.955); ACC 0.883 SENS 0.830 SPEC 0.909 F1 0.822,"Motta 2026: ACC 0.884, SENS 0.829, SPEC 0.910, F1 0.822 (no AUC)",split not stated,False,equal (all within 0.002)
+BrEaST,"5-fold, grouped, pooled over 252 images",AUC 0.859 (0.811-0.904),Al-Tam 2026: AUC 0.881,one 80/20 split within the dataset,False,lower point estimate; 0.881 lies inside our CI
+BUS-UCLM,"5-fold, grouped",AUC 0.909 (0.846-0.961); E (no size branch) 0.955,"no binary in-domain benchmark (Koshy 2025 0.962 is 3-class incl. normal, image-level)",-,False,no comparator

@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this code or model, please cite it as below, and cite the datasets you use."
+title: "Generalisable Breast Ultrasound Lesion Classification with a Stacked Deep Learning Ensemble"
+type: software
+authors:
+  - family-names: Ishruq
+    given-names: Hasin
+  - family-names: Tabassum
+    given-names: Ananya
+year: 2026
+license: MIT
+repository-code: "https://github.com/ishruq1317/Ultrasound_Lesion_Classification"
+notes: "Final Year Design Project, Department of CSE, Daffodil International University"

@@ -1,0 +1,5 @@
+2e741506e91d5ceb57de5d62cf9e7819484dd0c93d1e9781a63f65267ab003d9 *PREREGISTRATION_v3_breast_AMENDMENT1.md
+registered 2026-11-25T16:10:58Z (rev 4: names the two B12c baselines; section 3b final-system rule; before any B12 result exists)
+history: rev 3 2660a9fd4fcfc2772993ce455524021001b9517d5ab42d90bb172f17a1a76278 registered 2026-11-25T15:24:34Z (rev 3: section 4b lesion-finder implementation and box rule; before the lesion finder was trained and before any lock-box evaluation)
+history: rev 2 a1bec5e27cc06be3bd49b1e6604a241f46c709e591336a80270db36db8b7d61d registered 2026-11-25T11:26:26Z (adds section 4b)
+history: rev 1 a9b5b16d16d51e392453736f7bbc725a7b2dfd76515fa8a7e24dcb1806294829 registered 2026-11-25T11:02:45Z
