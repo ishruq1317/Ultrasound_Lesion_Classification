@@ -1,0 +1,38 @@
+# secrets: never commit keys or tokens
+.env
+.env.*
+*.env
+*token*.txt
+*Token*.txt
+*.key
+*.pem
+kaggle.json
+credentials*.json
+.huggingface/
+.vercel/
+
+# data, weights and outputs (published on Hugging Face, or not shareable)
+data/
+results/breast/
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.zip
+
+# Python and tooling
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+*.ipynb
+.gradio/
+node_modules/
+result.png
+/examples/
+
+# local tool settings
+.claude/

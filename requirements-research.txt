@@ -1,0 +1,7 @@
+# extra packages for the training and evaluation scripts (training ran on Kaggle GPUs, see README)
+-r requirements.txt
+pandas==3.0.5
+scikit-learn==1.9.0
+scipy==1.18.0
+matplotlib==3.11.1
+openpyxl==3.1.5

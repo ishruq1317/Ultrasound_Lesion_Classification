@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breast Ultrasound Lesion Classification</title>
+<meta name="description" content="Benign vs malignant breast ultrasound lesion classification that generalises across hospitals and countries. Final Year Design Project, Daffodil International University.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%234f46e5'/%3E%3Cellipse cx='16' cy='17' rx='7' ry='5' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="#">Breast US Lesion Classification</a>
+    <nav aria-label="Sections">
+      <a href="#problem">Problem</a><a href="#method">Method</a><a href="#results">Results</a><a href="#demo">Demo</a><a href="#links">Links</a><a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Final Year Design Project · Daffodil International University · 2026</p>
+    <h1>Telling benign from malignant breast lesions in ultrasound, across hospitals and countries</h1>
+    <p class="lead">A lesion finder, four deep networks and a small stacker that uses lesion size, shape and depth. Developed on five
+      public datasets from five countries and tested once on a sealed set of 2,301 images from two hospitals it had never seen.</p>
+    <p class="warn" role="note"><strong>Research and teaching only.</strong> Not a medical device. Do not use it for diagnosis or
+      any decision about a person.</p>
+    <p class="cta"><a class="btn primary" href="#demo">Try the demo</a><a class="btn" href="https://github.com/ishruq1317/Ultrasound_Lesion_Classification">View the code</a></p>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="wrap narrow">
+    <h2>The problem</h2>
+    <p>Breast ultrasound is widely used to assess breast lesions, and many deep learning models classify lesions well on images
+      from the hospital that trained them. Accuracy often drops on images from another hospital or country, because scanners,
+      settings, annotations and patient groups differ. Results reported inside one dataset can therefore overstate how a model
+      would behave elsewhere.</p>
+    <p>This project asked a narrower question: how well can a classifier separate benign from malignant lesions on images from
+      sites it has never seen, when every design decision is fixed before that test?</p>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><span class="n">1</span><h3>Clean the image</h3><p>Everything outside the scan region (text, labels, rulers) is removed and
+        the contrast is normalised.</p></li>
+      <li><span class="n">2</span><h3>Find the lesion</h3><p>A U-Net with a ConvNeXt-Tiny encoder outlines the lesion and measures its
+        size, shape and depth below the skin.</p></li>
+      <li><span class="n">3</span><h3>Score it four ways</h3><p>DINOv3 ViT-L/16, ConvNeXt-Tiny and DenseNet-121 score a square crop
+        around the lesion; a fourth ConvNeXt-Tiny scores the whole scan.</p></li>
+      <li><span class="n">4</span><h3>Combine</h3><p>A logistic-regression stacker joins the four scores with the lesion geometry into
+        one probability of malignancy. Grad-CAM shows where the crop network found its evidence.</p></li>
+    </ol>
+    <p class="note">Development used leave-one-country-out validation on BUS-BRA (Brazil), BrEaST (Poland), BUSI (Egypt), BUSI-WHU
+      (China) and BUS-UCLM (Spain), with near-duplicate images grouped. The final system was chosen by a rule written before the
+      experiments and then tested once on GDPH&amp;SYSUCC (China).</p>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap narrow">
+    <h2>Main results</h2>
+    <div class="table-scroll">
+    <table>
+      <caption>Area under the ROC curve (AUROC); 1.0 is perfect, 0.5 is chance.</caption>
+      <thead><tr><th scope="col">Evaluation</th><th scope="col">AUROC</th></tr></thead>
+      <tbody>
+        <tr><td>Leave-one-country-out development, mean of 5 countries</td><td>0.902</td></tr>
+        <tr><td>Sealed external test, 2,301 images (thesis system)</td><td>0.910 <span class="ci">(95% CI 0.896 to 0.925)</span></td></tr>
+        <tr class="hl"><td>Sealed external test, published model used in this demo</td><td>0.904 <span class="ci">(95% CI 0.890 to 0.919)</span></td></tr>
+        <tr><td>Same test, two radiologists' BI-RADS categories</td><td>0.891 and 0.880</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">The thesis system averaged each network over three training runs and used one more network; only one run's
+      weights were saved, so the published model is a release build of the same design. Its external result was computed after the
+      test labels were opened and is not part of the pre-registered analysis. At its fixed threshold it reached a sensitivity of 0.813
+      and a specificity of 0.838 on the external test.</p>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <h2>Demo</h2>
+    <p class="note">Pick an example to see a stored result straight away, or upload your own image to run the live model on the
+      Hugging Face Space. Uploaded images are sent to the Space, processed in memory and not stored. Please do not upload images
+      that identify a person.</p>
+    <div class="demo">
+      <div class="panel">
+        <h3>1. Choose an image</h3>
+        <div id="examples" class="examples" aria-label="Example images"></div>
+        <label class="upload">
+          <input id="file" type="file" accept="image/png,image/jpeg,image/bmp,image/webp">
+          <span>Upload an ultrasound image (PNG or JPEG)</span>
+        </label>
+        <img id="preview" class="preview" alt="" hidden>
+        <button id="run" class="btn primary" type="button" disabled>Run the live model</button>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="panel" id="result" aria-live="polite">
+        <h3>2. Result</h3>
+        <p id="placeholder" class="muted">Choose an example or upload an image.</p>
+        <div id="out" hidden>
+          <p class="kind" id="kind"></p>
+          <p class="verdict"><span id="verdict"></span></p>
+          <div class="bar" aria-hidden="true"><span id="barfill"></span><i id="barthr"></i></div>
+          <p class="muted" id="probline"></p>
+          <div class="figs">
+            <figure><img id="img-lesion" alt="Image with the lesion outlined in green"><figcaption>Lesion found (green outline)</figcaption></figure>
+            <figure><img id="img-cam" alt="Lesion crop with Grad-CAM heat map"><figcaption>Grad-CAM, crop network</figcaption></figure>
+          </div>
+          <table class="members"><caption>Each network's probability of malignancy</caption><tbody id="members"></tbody></table>
+        </div>
+      </div>
+    </div>
+    <p class="note small">Examples are public CC BY 4.0 images (BUS-BRA, BrEaST-Lesions_USG, BUS-UCLM) that were part of the training
+      data, so they show how the output looks, not how accurate it is. The live demo runs on a free Space; if it has been idle it can take
+      a minute or two to wake up.</p>
+  </div>
+</section>
+
+<section id="links">
+  <div class="wrap">
+    <h2>Code, model and paper</h2>
+    <div class="cards">
+      <a class="card" href="https://github.com/ishruq1317/Ultrasound_Lesion_Classification"><h3>Code</h3><p>GitHub: package, training and evaluation scripts, demo and this site. MIT licence.</p></a>
+      <a class="card" href="https://huggingface.co/ishruq/ultrasound-lesion-classification"><h3>Model</h3><p>Hugging Face: weights, model card, intended use and limits.</p></a>
+      <a class="card" href="https://huggingface.co/spaces/ishruq/ultrasound-lesion-classification"><h3>Live demo</h3><p>Hugging Face Space with upload, lesion outline and Grad-CAM. Opens 14 December 2026.</p></a>
+      <div class="card off"><h3>Paper</h3><p>Coming soon.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap narrow">
+    <h2>Team and contact</h2>
+    <ul class="team">
+      <li><strong>Hasin Ishruq</strong><a href="mailto:ishruq23105101317@diu.edu.bd">ishruq23105101317@diu.edu.bd</a></li>
+      <li><strong>Ananya Tabassum</strong><a href="mailto:tabassum23105101488@diu.edu.bd">tabassum23105101488@diu.edu.bd</a></li>
+    </ul>
+    <p class="muted">Department of Computer Science and Engineering, Daffodil International University, Dhaka, Bangladesh.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 Hasin Ishruq and Ananya Tabassum · Research use only, not for diagnosis · Built with DINOv3 · Code MIT, model DINOv3 License</div>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

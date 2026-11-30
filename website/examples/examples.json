@@ -1,0 +1,56 @@
+[
+ {
+  "id": "breast_case130_malignant",
+  "image": "examples/breast_case130_malignant.jpg",
+  "original": "examples/breast_case130_malignant.png",
+  "lesion": "examples/breast_case130_malignant_lesion.jpg",
+  "gradcam": "examples/breast_case130_malignant_gradcam.jpg",
+  "source": "BrEaST-Lesions_USG (Poland), CC BY 4.0",
+  "reference": "malignant",
+  "prediction": "malignant",
+  "probability_malignant": 0.862,
+  "threshold": 0.43,
+  "members": {
+   "B": 0.989,
+   "C": 0.977,
+   "D": 0.991,
+   "G": 0.762
+  }
+ },
+ {
+  "id": "busbra_bus_0141-l_benign",
+  "image": "examples/busbra_bus_0141-l_benign.jpg",
+  "original": "examples/busbra_bus_0141-l_benign.png",
+  "lesion": "examples/busbra_bus_0141-l_benign_lesion.jpg",
+  "gradcam": "examples/busbra_bus_0141-l_benign_gradcam.jpg",
+  "source": "BUS-BRA (Brazil), CC BY 4.0",
+  "reference": "benign",
+  "prediction": "benign",
+  "probability_malignant": 0.014,
+  "threshold": 0.43,
+  "members": {
+   "B": 0.004,
+   "C": 0.008,
+   "D": 0.019,
+   "G": 0.05
+  }
+ },
+ {
+  "id": "busuclm_CRCI_001_malignant",
+  "image": "examples/busuclm_CRCI_001_malignant.jpg",
+  "original": "examples/busuclm_CRCI_001_malignant.png",
+  "lesion": "examples/busuclm_CRCI_001_malignant_lesion.jpg",
+  "gradcam": "examples/busuclm_CRCI_001_malignant_gradcam.jpg",
+  "source": "BUS-UCLM (Spain), CC BY 4.0",
+  "reference": "malignant",
+  "prediction": "malignant",
+  "probability_malignant": 0.955,
+  "threshold": 0.43,
+  "members": {
+   "B": 0.997,
+   "C": 0.995,
+   "D": 0.992,
+   "G": 0.968
+  }
+ }
+]

@@ -1,0 +1,17 @@
+Third-party material
+
+Code in this repository is MIT-licensed (LICENSE). It contains no model weights and no dataset images.
+
+Model weights (published separately at https://huggingface.co/ishruq/ultrasound-lesion-classification)
+- Member B is fine-tuned from DINOv3 ViT-L/16 (Meta). DINOv3 is licensed under the DINOv3 License,
+  https://ai.meta.com/resources/models-and-libraries/dinov3-license/ ; a copy is included with the weights. Built with DINOv3.
+- ConvNeXt-Tiny (convnext_tiny.fb_in22k_ft_in1k) and DenseNet-121 (densenet121.tv_in1k) starting weights come from timm
+  (https://github.com/huggingface/pytorch-image-models), Apache-2.0.
+
+Datasets (used for training and evaluation; not redistributed here)
+- BUS-BRA: Gomez-Flores W. et al., Medical Physics 2024, doi:10.1002/mp.16812; data doi:10.5281/zenodo.8231412, CC BY 4.0.
+- BrEaST-Lesions_USG: Pawlowska A. et al., Scientific Data 2024, doi:10.1038/s41597-024-02984-z; data doi:10.7937/9WKK-Q141, CC BY 4.0.
+- BUSI: Al-Dhabyani W. et al., Data in Brief 2020, doi:10.1016/j.dib.2019.104863.
+- BUSI-WHU: Mendeley Data, doi:10.17632/k6cpmwybk3.3, CC BY 4.0.
+- BUS-UCLM: Mendeley Data, doi:10.17632/7fvgj4jsp7.3, CC BY 4.0.
+- GDPH&SYSUCC: Mo Y. et al., IEEE Transactions on Medical Imaging 2023, doi:10.1109/TMI.2023.3236011 (external test only).
