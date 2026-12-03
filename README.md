@@ -1,11 +1,18 @@
 # Breast Ultrasound Lesion Classification
 
+[![Live demo](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20demo-Hugging%20Face%20Space-ffcc4d)](https://huggingface.co/spaces/ashik1236/ultrasound-lesion-classification)
+[![Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-weights%20and%20card-ff9d00)](https://huggingface.co/ishruq/ultrasound-lesion-classification)
+[![Website](https://img.shields.io/badge/Website-project%20page-000000?logo=vercel)](https://ultrasound-lesion-classification.vercel.app)
+[![External AUROC](https://img.shields.io/badge/external%20AUROC%20%28release%20build%29-0.904-2b6cb0)](#main-results)
+[![Python](https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab?logo=python&logoColor=white)](#install)
+[![Code licence](https://img.shields.io/badge/code-MIT-2ea44f)](LICENSE)
+[![Weights licence](https://img.shields.io/badge/weights-DINOv3%20License-6e7781)](https://ai.meta.com/resources/models-and-libraries/dinov3-license/)
+
 Benign vs malignant classification of breast lesions in B-mode ultrasound, built to keep working on images from hospitals and
 countries it has not seen. Final Year Design Project, Department of CSE, Daffodil International University (2026), by
 Hasin Ishruq and Ananya Tabassum.
 
-**Links:** [Model on Hugging Face](https://huggingface.co/ishruq/ultrasound-lesion-classification) ·
-[Live demo (Space, opens 14 December 2026)](https://huggingface.co/spaces/ishruq/ultrasound-lesion-classification) ·
+**Links:** [Live demo](https://huggingface.co/spaces/ashik1236/ultrasound-lesion-classification) · [Model on Hugging Face](https://huggingface.co/ishruq/ultrasound-lesion-classification) ·
 [Website](https://ultrasound-lesion-classification.vercel.app) · Paper: coming soon
 
 > **Not for clinical use.** This is research code and a research model. It is not a medical device and must not be used for
@@ -24,6 +31,32 @@ From one ultrasound image the system
 
 It was developed on five public datasets from five countries with leave-one-country-out validation, chosen by a rule written down
 before the experiments, and then tested once on a sealed external dataset.
+
+```mermaid
+flowchart LR
+    A["B-mode image"] --> B["Scan-region mask,<br/>harmonisation"]
+    B --> C["U-Net lesion finder<br/>(ConvNeXt-Tiny encoder)"]
+    C --> D["Square lesion crop"]
+    D --> E1["DINOv3 ViT-L/16"]
+    D --> E2["ConvNeXt-Tiny"]
+    D --> E3["DenseNet-121"]
+    B --> G["ConvNeXt-Tiny<br/>(whole scan)"]
+    C --> H["Lesion geometry<br/>area, aspect, depth"]
+    E1 & E2 & E3 --> M["Mean crop score"]
+    M & G & H --> S["Logistic-regression<br/>stacker"]
+    S --> P["Probability of malignancy<br/>and decision"]
+    E2 -.-> X["Grad-CAM map"]
+```
+
+## Example
+
+| Input (BUS-UCLM, Spain, CC BY 4.0) | Lesion found | Grad-CAM, ConvNeXt-Tiny crop network |
+|:---:|:---:|:---:|
+| <img src="website/examples/busuclm_CRCI_001_malignant.jpg" height="210" alt="Breast ultrasound input image"> | <img src="website/examples/busuclm_CRCI_001_malignant_lesion.jpg" height="210" alt="Lesion outline found by the U-Net"> | <img src="website/examples/busuclm_CRCI_001_malignant_gradcam.jpg" height="210" alt="Grad-CAM heat map"> |
+
+Reference label: malignant. Model output: **malignant**, probability of malignancy 0.955 (decision threshold 0.43). This image is part
+of the development data, so it shows what the output looks like, not how accurate the model is. Try your own image in the
+[live demo](https://huggingface.co/spaces/ashik1236/ultrasound-lesion-classification).
 
 ## Main results
 

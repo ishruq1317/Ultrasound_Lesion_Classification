@@ -13,7 +13,7 @@ license_name: dinov3-license
 license_link: https://ai.meta.com/resources/models-and-libraries/dinov3-license/
 models:
   - ishruq/ultrasound-lesion-classification
-short_description: Benign vs malignant breast ultrasound lesions (research demo)
+short_description: Benign vs malignant breast ultrasound (research demo)
 ---
 
 # Breast ultrasound lesion classification (research demo)

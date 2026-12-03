@@ -19,14 +19,14 @@ hf upload ishruq/ultrasound-lesion-classification <model folder> . --commit-mess
 
 ## Hugging Face Space (Gradio on ZeroGPU)
 
-Free personal accounts can host ZeroGPU Spaces once the account is 30 days old.
+The demo runs on the Hugging Face account `ashik1236` (a free account older than 30 days can host ZeroGPU Spaces); log in with a write token of that account. The model stays on `ishruq`.
 
 ```bash
 # first time only
-hf repos create ishruq/ultrasound-lesion-classification --type space --sdk gradio --flavor zero-a10g
+hf repos create ashik1236/ultrasound-lesion-classification --type space --sdk gradio --flavor zero-a10g
 # every update: the app files and the inference package
-hf upload ishruq/ultrasound-lesion-classification space . --type space --commit-message "Update app"
-hf upload ishruq/ultrasound-lesion-classification lesionstack lesionstack --type space --exclude "__pycache__/*" --commit-message "Update package"
+hf upload ashik1236/ultrasound-lesion-classification space . --type space --commit-message "Update app"
+hf upload ashik1236/ultrasound-lesion-classification lesionstack lesionstack --type space --exclude "__pycache__/*" --commit-message "Update package"
 ```
 
 The Space reads the public model repo, so it needs no secret. If the model repo is private, add a read token as the Space secret
