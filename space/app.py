@@ -31,7 +31,8 @@ def predict(image):
                    threshold=round(r['threshold'], 4), lesion_found=r['lesion_found'],
                    member_probabilities={k: round(v, 4) for k, v in r['member_probabilities'].items()},
                    geometry={k: round(v, 4) for k, v in r['geometry'].items()})
-    label = {'malignant': r['probability_malignant'], 'benign': 1 - r['probability_malignant']}
+    # headline = the thresholded decision; a {class: prob} Label would show whichever side is above 50 % instead
+    label = f"{r['prediction'].capitalize()} (probability of malignancy {r['probability_malignant']:.3f}, threshold {r['threshold']:.3f})"
     return label, lesion, cam, summary
 
 
@@ -39,11 +40,11 @@ with gr.Blocks(title='Breast ultrasound lesion classification', delete_cache=(60
     gr.Markdown('# Breast ultrasound lesion classification\nBenign vs malignant, from one B-mode image. ' + NOTICE)
     with gr.Row():
         with gr.Column():
-            inp = gr.Image(type='numpy', label='Ultrasound image', sources=['upload', 'clipboard'])
+            inp = gr.Image(type='pil', label='Ultrasound image', sources=['upload', 'clipboard'])
             btn = gr.Button('Analyse', variant='primary')
             gr.Examples(EXAMPLES, inputs=inp, label='Examples (public CC BY 4.0 images, part of the training data)', cache_examples=False)
         with gr.Column():
-            lab = gr.Label(label='Probability (decision threshold in the details below)')
+            lab = gr.Label(label='Prediction')
             with gr.Row():
                 o1 = gr.Image(label='Lesion found (green outline)')
                 o2 = gr.Image(label='Grad-CAM, ConvNeXt-Tiny crop member')
