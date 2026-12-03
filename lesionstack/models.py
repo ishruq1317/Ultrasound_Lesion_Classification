@@ -111,4 +111,4 @@ class UNet(nn.Module):
 def seg_prep(x):
     """(B,1,H,W) in [0,1] -> ImageNet-normalised 3-channel input of the lesion finder."""
     x = x.expand(-1, 3, -1, -1)
-    return (x - torch.tensor(IMNET_MEAN).view(1, 3, 1, 1)) / torch.tensor(IMNET_STD).view(1, 3, 1, 1)
+    return (x - torch.tensor(IMNET_MEAN, device=x.device).view(1, 3, 1, 1)) / torch.tensor(IMNET_STD, device=x.device).view(1, 3, 1, 1)

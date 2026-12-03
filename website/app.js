@@ -1,6 +1,6 @@
 // Demo section: stored example results appear at once; the live model runs on the public Hugging Face Space through the
 // Gradio JavaScript client, loaded only when someone presses "Run". No keys, no cookies, no trackers.
-const SPACE = new URLSearchParams(location.search).get('space') || 'ishruq/ultrasound-lesion-classification';  // ?space= for local testing
+const SPACE = new URLSearchParams(location.search).get('space') || 'ashik1236/ultrasound-lesion-classification';  // ?space= for local testing
 const CLIENT = 'https://cdn.jsdelivr.net/npm/@gradio/client@2.8.0/dist/browser.js';
 const NAMES = { B: 'DINOv3 ViT-L/16 (crop)', C: 'ConvNeXt-Tiny (crop)', D: 'DenseNet-121 (crop)', G: 'ConvNeXt-Tiny (whole image)' };
 
