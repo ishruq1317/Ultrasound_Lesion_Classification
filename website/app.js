@@ -78,7 +78,18 @@ run.addEventListener('click', async () => {
     setStatus(`Done in ${Math.round((Date.now() - t0) / 1000)} s.`);
   } catch (e) {
     app = null;
-    setStatus('The live model is not available right now (the Space may be starting, paused or out of free GPU time). The stored examples show real outputs of the same model. Please try again later.', 'err');
+    console.error(e);
+    const msg = String(e?.message || e);
+    const space = `https://huggingface.co/spaces/${SPACE}`;
+    if (/quota|runs limit|exceeded/i.test(msg)) {
+      setStatus('The free GPU limit for your internet connection is used up for today (Hugging Face allows only a few runs per day for visitors who are not signed in). ', 'err');
+    } else {
+      setStatus('The live model is not available right now (the Space may be starting or paused). The stored examples show real outputs of the same model. ', 'err');
+    }
+    const a = document.createElement('a');
+    a.href = space; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'Open the demo on Hugging Face (signing in there gives more runs)';
+    status.appendChild(a);
   } finally {
     clearInterval(tick); run.disabled = false;
   }
