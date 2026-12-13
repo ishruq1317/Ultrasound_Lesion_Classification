@@ -43,21 +43,27 @@ def read_image(image, grey=True):
     return to_gray(image)
 
 
-# Input check: a warning, not a block (the model always answers). On the 6,370 lesion images of the six study datasets the
-# largest values were 0.17 (colour) and 0.43 (bright) and the lesion finder never needed its fallback, so none is warned.
+# Input check. On the 6,370 lesion images of the six study datasets the largest values were 0.17 (colour) and 0.43 (bright).
 COLOUR_FRAC, BRIGHT_FRAC = 0.25, 0.5
+US_CHECK = os.path.join(os.path.dirname(__file__), 'ultrasound_check.npz')    # built by evaluation/build_ultrasound_check.py
 
 
-def input_warnings(rgb, g, no_lesion):
-    """Reasons to doubt that the input is a breast ultrasound image with a lesion; empty list = no warning."""
-    w = []
-    if no_lesion:
-        w.append('No clear lesion was found in the image.')
+def input_problems(rgb, g):
+    """Simple reasons why the input is not a breast ultrasound image; empty list = none found."""
+    p = []
     if rgb.ndim == 3 and (rgb.max(2).astype(np.int16) - rgb.min(2) > 30).mean() > COLOUR_FRAC:
-        w.append('The image has a lot of colour, but breast ultrasound (B-mode) images are grey.')
+        p.append('The image has a lot of colour, but breast ultrasound (B-mode) images are grey.')
     if (g > 200).mean() > BRIGHT_FRAC:
-        w.append('Most of the image is bright, unlike an ultrasound scan.')
-    return w
+        p.append('Most of the image is bright, unlike an ultrasound scan.')
+    return p
+
+
+@torch.no_grad()
+def texture_stats(member, whole, device='cpu'):
+    """Features of the ultrasound check: channel mean and std after the first stage of a ConvNeXt member (texture, e.g. speckle)."""
+    fm = member.streams[0].m                                  # ConvNeXt inputs need no re-normalisation (FeatureMap.renorm is False)
+    a = fm.stages[0](fm.stem(eval_transform(torch.as_tensor(whole, device=device)[None])))
+    return torch.cat([a.mean((2, 3)), a.std((2, 3))], 1)[0].cpu().numpy()
 
 
 class Pipeline:
@@ -71,6 +77,10 @@ class Pipeline:
         self.st_mean, self.st_scale = np.array(st['mean']), np.array(st['scale'])
         self.st_coef, self.st_b, self.st_fill = np.array(st['coef']), float(st['intercept']), np.array(st['nan_fill'])
         self.threshold = float(self.cfg['threshold'])
+        us = np.load(US_CHECK)
+        assert str(us['member_sha256']) == self.cfg['members'][self.cfg['whole_member']]['source_sha256'], \
+            'ultrasound_check.npz was fitted on a different whole-image member; rebuild it'
+        self.us_mean, self.us_prec, self.us_threshold = us['mean'], us['precision'], float(us['threshold'])
 
     @classmethod
     def from_pretrained(cls, repo_or_folder=DEFAULT_REPO, revision=None, device=None):
@@ -93,6 +103,11 @@ class Pipeline:
         m = self.members[key]
         return float((m(eval_transform(xb)) + m(eval_transform(xb, hflip=True)))[0, 0] / 2)
 
+    def ultrasound_distance(self, whole):
+        """Mahalanobis distance of the image's texture statistics from those of the development images (larger = less alike)."""
+        d = texture_stats(self.members[self.cfg['whole_member']], whole, self.device) - self.us_mean
+        return float(np.sqrt(d @ self.us_prec @ d))
+
     def _gradcam(self, key, img, sign=1):
         """Grad-CAM on the member's last feature map; sign=+1 shows evidence for malignant, -1 for benign (as in the thesis figure)."""
         m, store = self.members[key], {}
@@ -112,10 +127,17 @@ class Pipeline:
         m.zero_grad(set_to_none=True)
         return cam / cam.max() if cam.max() > 0 else cam
 
-    def predict(self, image, explain=True):
+    def predict(self, image, explain=True, check=True):
+        """check=True: an image that fails the ultrasound check is not analysed (accepted=False, rejection_reasons)."""
         rgb = read_image(image, grey=False)
         g = to_gray(rgb)
         whole, hbox, _ = harmonise(g, S, return_mask=True)
+        dist = self.ultrasound_distance(whole)
+        problems = input_problems(rgb, g)
+        if dist > self.us_threshold:
+            problems.append('It does not look like the breast ultrasound scans the model was trained on.')
+        if check and problems:
+            return dict(accepted=False, rejection_reasons=problems, ultrasound_distance=dist, ultrasound_threshold=self.us_threshold)
         prob_map = self._lesion_prob(whole)
         box, fallback = lesion_box(prob_map)
         geo = features(prob_map, whole)
@@ -129,11 +151,12 @@ class Pipeline:
         x = np.where(np.isnan(x), self.st_fill, x)
         z = float(((x - self.st_mean) / self.st_scale) @ self.st_coef + self.st_b)
         p = float(1 / (1 + np.exp(-z)))
-        out = dict(probability_malignant=p, threshold=self.threshold, prediction='malignant' if p >= self.threshold else 'benign',
+        out = dict(accepted=not problems, probability_malignant=p, threshold=self.threshold, prediction='malignant' if p >= self.threshold else 'benign',
                    member_probabilities={k: float(1 / (1 + np.exp(-v))) for k, v in logits.items()}, member_logits=logits,
                    geometry={k: geo[k] for k in GEO}, lesion_found=box is not None, lesion_box_fallback=bool(fallback),
                    lesion_box_original=[int(Y0), int(Y1), int(X0), int(X1)], whole=whole, lesion_map=prob_map, crop=sq,
-                   input_warnings=input_warnings(rgb, g, box is None or fallback))
+                   ultrasound_distance=dist, ultrasound_threshold=self.us_threshold,
+                   input_warnings=problems + (['No clear lesion was found in the image.'] if box is None or fallback else []))
         if explain:
             out['gradcam'] = self._gradcam(self.cfg['cam_member'], sq, sign=1 if p >= self.threshold else -1)
         return out

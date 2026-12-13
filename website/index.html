@@ -47,8 +47,8 @@
   <div class="wrap">
     <h2>How it works</h2>
     <ol class="steps">
-      <li><span class="n">1</span><h3>Clean the image</h3><p>Everything outside the scan region (text, labels, rulers) is removed and
-        the contrast is normalised.</p></li>
+      <li><span class="n">1</span><h3>Check and clean the image</h3><p>Pictures that do not look like a breast ultrasound scan are
+        rejected. Everything outside the scan region (text, labels, rulers) is removed and the contrast is normalised.</p></li>
       <li><span class="n">2</span><h3>Find the lesion</h3><p>A U-Net with a ConvNeXt-Tiny encoder outlines the lesion and measures its
         size, shape and depth below the skin.</p></li>
       <li><span class="n">3</span><h3>Score it four ways</h3><p>DINOv3 ViT-L/16, ConvNeXt-Tiny and DenseNet-121 score a square crop
@@ -96,7 +96,7 @@
         <div id="examples" class="examples" aria-label="Example images"></div>
         <label class="upload">
           <input id="file" type="file" accept="image/png,image/jpeg,image/bmp,image/webp">
-          <span>Upload an ultrasound image (PNG or JPEG)</span>
+          <span>Upload a breast ultrasound image (PNG or JPEG). Other pictures are not analysed.</span>
         </label>
         <img id="preview" class="preview" alt="" hidden>
         <button id="run" class="btn primary" type="button" disabled>Run the live model</button>
@@ -105,6 +105,7 @@
       <div class="panel" id="result" aria-live="polite">
         <h3>2. Result</h3>
         <p id="placeholder" class="muted">Choose an example or upload an image.</p>
+        <p class="warn" id="rejected" role="alert" hidden></p>
         <div id="out" hidden>
           <p class="kind" id="kind"></p>
           <p class="warn" id="inwarn" role="alert" hidden></p>

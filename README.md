@@ -22,25 +22,30 @@ Hasin Ishruq and Ananya Tabassum.
 
 From one ultrasound image the system
 
-1. removes everything outside the scan region (text, labels, rulers) and finds the lesion with a U-Net lesion finder;
-2. cuts a square crop around the lesion and scores it with three fine-tuned networks (DINOv3 ViT-Large/16, ConvNeXt-Tiny,
+1. removes everything outside the scan region (text, labels, rulers) and checks that the picture looks like a B-mode breast
+   ultrasound scan; anything else (photos, documents, drawings, other kinds of scans) is rejected and not analysed
+   ([Ultrasound check](#ultrasound-check));
+2. finds the lesion with a U-Net lesion finder;
+3. cuts a square crop around the lesion and scores it with three fine-tuned networks (DINOv3 ViT-Large/16, ConvNeXt-Tiny,
    DenseNet-121), and scores the whole scan with a fourth (ConvNeXt-Tiny);
-3. combines the four scores with the lesion's size, shape and depth in a logistic-regression stacker, giving a probability of
+4. combines the four scores with the lesion's size, shape and depth in a logistic-regression stacker, giving a probability of
    malignancy and a benign/malignant decision at a threshold fixed on validation data;
-4. shows a Grad-CAM map of the ConvNeXt-Tiny crop network as a visual explanation.
+5. shows a Grad-CAM map of the ConvNeXt-Tiny crop network as a visual explanation.
 
 It was developed on five public datasets from five countries with leave-one-country-out validation, chosen by a rule written down
 before the experiments, and then tested once on a sealed external dataset.
 
 ```mermaid
 flowchart LR
-    A["B-mode image"] --> B["Scan-region mask,<br/>harmonisation"]
-    B --> C["U-Net lesion finder<br/>(ConvNeXt-Tiny encoder)"]
+    A["Input image"] --> B["Scan-region mask,<br/>harmonisation"]
+    B --> U{"Looks like breast<br/>ultrasound?"}
+    U -- no --> R["Rejected,<br/>not analysed"]
+    U -- yes --> C["U-Net lesion finder<br/>(ConvNeXt-Tiny encoder)"]
     C --> D["Square lesion crop"]
     D --> E1["DINOv3 ViT-L/16"]
     D --> E2["ConvNeXt-Tiny"]
     D --> E3["DenseNet-121"]
-    B --> G["ConvNeXt-Tiny<br/>(whole scan)"]
+    U -- yes --> G["ConvNeXt-Tiny<br/>(whole scan)"]
     C --> H["Lesion geometry<br/>area, aspect, depth"]
     E1 & E2 & E3 --> M["Mean crop score"]
     M & G & H --> S["Logistic-regression<br/>stacker"]
@@ -72,6 +77,33 @@ were saved, so the published model is a release build of the same design. Its ex
 predictions saved during the project, and is not part of the pre-registered analysis (`evaluation/build_release.py`). Summary tables
 are in [`results/`](results/), the pre-registration and its amendments in [`docs/`](docs/).
 
+## Ultrasound check
+
+Only B-mode breast ultrasound images are analysed. Any other picture is rejected before the lesion finder runs, and no
+prediction is made (`accepted` is `False`, with the reasons in `rejection_reasons`). An image is rejected when
+
+- its texture is too far from the development scans: the channel mean and standard deviation of the feature maps after the
+  first stage of the whole-scan ConvNeXt-Tiny (192 values; speckle and contrast), scored by the Mahalanobis distance from all
+  4,521 development images. The threshold (23.1) was set on the development data only: each dataset was scored by a check
+  fitted on the other four, and the threshold is the 99th percentile of those held-out distances; or
+- it is clearly coloured (more than a quarter of the pixels), or mostly bright (more than half of the pixels).
+
+An accepted scan in which the lesion finder finds no clear lesion is still analysed, with a warning in `input_warnings`.
+
+| Images | Rejected |
+|---|---|
+| Development scans, each scored by a check fitted without its own dataset | 1.0 % |
+| Sealed external test set, all 2,405 breast scans (two hospitals) | 0.2 % (4 images) |
+| Liver ultrasound (not breast), 600 images | 23.8 % |
+| 42 photos (landscapes, objects), each in colour, grey and dark grey, 126 | 100 % |
+| The same photos cropped, blurred, inverted or heavily compressed, 168 | 100 % |
+| Figures, charts and slides of the thesis and paper, 268 | 100 % |
+| Blank, noise, gradient, checkerboard, text, a speckle pattern with a dark blob, an MRI slice, 12 | 100 % |
+
+The check only knows what the training scans look like. It has not been tested on X-ray, CT or ultrasound of other organs
+besides the liver, and an accepted image is not proof that it is a breast ultrasound scan. Build it with
+`evaluation/build_ultrasound_check.py`.
+
 ## Install
 
 Python 3.10 to 3.13.
@@ -100,7 +132,10 @@ saves the lesion outline and Grad-CAM map to `result.png`. In Python:
 from lesionstack import Pipeline
 pipe = Pipeline.from_pretrained('ishruq/ultrasound-lesion-classification')
 r = pipe.predict('image.png')
-print(r['prediction'], round(r['probability_malignant'], 3))
+if r['accepted']:
+    print(r['prediction'], round(r['probability_malignant'], 3))
+else:                                   # not a breast ultrasound image: no prediction is made
+    print('rejected:', ' '.join(r['rejection_reasons']))
 ```
 
 Release test (downloads the model, runs one example, compares with the stored result): `python -m pytest tests`
@@ -120,7 +155,8 @@ Training ran as Kaggle GPU notebooks; the analysis runs on a CPU. You need the d
 4. **Analysis.** Put each notebook's output in `results/breast/<job>/` and run, from `evaluation/`: `geometry_auto.py`,
    `final_system.py` (leave-one-country-out table and the registered choice), `lockbox_eval.py freeze` then `lockbox_eval.py unblind`
    (external test), `indomain_eval.py`, `lockbox_indomain_eval.py`, `benchmark_comparison.py` and `thesis_tables.py`.
-5. **Release build.** `python evaluation/build_release.py --pipeline <project folder> --out <model folder>`.
+5. **Release build.** `python evaluation/build_release.py --pipeline <project folder> --out <model folder>`, then
+   `python evaluation/build_ultrasound_check.py --model <model folder> --manifest <breast_bundle/manifest.csv>` (ultrasound check).
 
 Seeds, splits and every setting are written into each notebook's `jobs.json`; GPU results can differ slightly between runs.
 Only machine paths and Kaggle account names were changed in the copied scripts.
@@ -130,7 +166,7 @@ Only machine paths and Kaggle account names were changed in the copied scripts.
 ```
 lesionstack/   inference package: preprocessing, lesion finder, crops, geometry, networks, stacker, Grad-CAM
 training/      scripts that built the data bundles and trained every network (Kaggle notebooks)
-evaluation/    model selection, external test, in-domain benchmarks, statistics, release build
+evaluation/    model selection, external test, in-domain benchmarks, statistics, release build, ultrasound check
 results/       summary tables of the thesis results
 docs/          pre-registration and amendments (with SHA-256 hashes written before the experiments)
 space/         Gradio demo for Hugging Face Spaces
@@ -161,9 +197,8 @@ Pretrained starting weights: DINOv3 ViT-L/16 (DINOv3 License), ConvNeXt-Tiny and
 
 - Diagnosis, screening, triage, second opinions or any other decision about a real person.
 - Replacing or overruling a clinician, or being presented to patients as a medical result.
-- Images other than B-mode breast ultrasound with one visible lesion. The model always answers benign or malignant. A simple
-  input check (`input_warnings`: no confident lesion, much colour, or a mostly bright picture) adds a warning, but it is not a
-  detector and some other pictures pass it.
+- Images other than B-mode breast ultrasound with one visible lesion. The [ultrasound check](#ultrasound-check) rejects most
+  other pictures, but it is not a guarantee: an image it accepts is not proof that the image is a breast ultrasound scan.
 - Claims about performance on a new hospital, scanner or population without a new evaluation there.
 
 ## How to cite

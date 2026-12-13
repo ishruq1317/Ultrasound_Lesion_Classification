@@ -29,6 +29,9 @@ hf upload ashik1236/ultrasound-lesion-classification space . --type space --comm
 hf upload ashik1236/ultrasound-lesion-classification lesionstack lesionstack --type space --exclude "__pycache__/*" --commit-message "Update package"
 ```
 
+The package includes `lesionstack/ultrasound_check.npz` (the check that rejects non-ultrasound pictures). It is tied to the
+whole-image network: if that network's weights change, rebuild it with `evaluation/build_ultrasound_check.py` before uploading.
+
 The Space reads the public model repo, so it needs no secret. If the model repo is private, add a read token as the Space secret
 `HF_TOKEN` (Space settings → Variables and secrets), never in a file.
 

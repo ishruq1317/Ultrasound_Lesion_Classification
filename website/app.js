@@ -11,13 +11,18 @@ let app = null;          // connected Gradio client, reused
 
 function setStatus(text, kind = '') { status.textContent = text; status.className = 'status ' + kind; }
 
+function rejected(reasons) {
+  $('placeholder').hidden = true; $('out').hidden = true; $('rejected').hidden = false;
+  $('rejected').textContent = 'Not analysed: this does not look like a breast ultrasound image. The demo only accepts B-mode ' +
+    'breast ultrasound scans. ' + reasons.join(' ');
+}
+
 function show(r, kind) {
-  $('placeholder').hidden = true; $('out').hidden = false;
+  $('placeholder').hidden = true; $('rejected').hidden = true; $('out').hidden = false;
   $('kind').textContent = kind;
   const w = r.input_warnings || [];
   $('inwarn').hidden = !w.length;
-  $('inwarn').textContent = w.length ? 'Warning: this may not be a breast ultrasound image with a lesion, so this result may be ' +
-    'meaningless. The model always answers benign or malignant, whatever the picture. ' + w.join(' ') : '';
+  $('inwarn').textContent = w.length ? 'Warning: ' + w.join(' ') + ' This result may be meaningless.' : '';
   const p = r.probability_malignant, t = r.threshold;
   $('verdict').innerHTML = `<span class="${r.prediction}">${r.prediction === 'malignant' ? 'Malignant' : 'Benign'}</span>`;
   $('barfill').style.width = `${(p * 100).toFixed(1)}%`;
@@ -78,6 +83,7 @@ run.addEventListener('click', async () => {
     const blob = current.blob || await (await fetch(current.url)).blob();
     const res = await app.predict('/predict', { image: handle_file(new File([blob], current.name, { type: blob.type || 'image/png' })) });
     const [, lesion, cam, d] = res.data;
+    if (d.accepted === false) { rejected(d.rejection_reasons || []); setStatus('The image was not analysed.'); return; }
     show({ ...d, lesion: lesion.url, gradcam: cam.url, members: d.member_probabilities }, 'Live result from the Hugging Face Space');
     setStatus(`Done in ${Math.round((Date.now() - t0) / 1000)} s.`);
   } catch (e) {

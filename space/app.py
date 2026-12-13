@@ -19,8 +19,8 @@ PIPE = Pipeline(folder, device='cuda' if os.environ.get('ACCELERATOR') == 'zero'
 EXAMPLES = sorted(glob.glob(os.path.join(folder, 'examples', '*.png')))
 NOTICE = ('**Research and teaching demo only. Not a medical device and not for diagnosis or treatment decisions.** '
           'Do not upload images that identify a person.')
-WARN_HEAD = ('**Warning: this may not be a breast ultrasound image with a lesion, so this result may be meaningless.** '
-             'The model always answers benign or malignant, whatever the picture. ')
+REJECT_HEAD = ('**Not analysed: this does not look like a breast ultrasound image.** '
+               'The demo only accepts B-mode breast ultrasound scans. ')
 
 
 @spaces.GPU(duration=30)
@@ -28,22 +28,26 @@ def predict(image):
     if image is None:
         raise gr.Error('Please upload a breast ultrasound image or pick an example.')
     r = PIPE.predict(image)
+    if not r['accepted']:
+        return ('Not analysed: not a breast ultrasound image', None, None,
+                dict(accepted=False, rejection_reasons=r['rejection_reasons']), REJECT_HEAD + ' '.join(r['rejection_reasons']))
     lesion, cam = render(r)
-    summary = dict(prediction=r['prediction'], probability_malignant=round(r['probability_malignant'], 4),
+    summary = dict(accepted=True, prediction=r['prediction'], probability_malignant=round(r['probability_malignant'], 4),
                    threshold=round(r['threshold'], 4), lesion_found=r['lesion_found'], input_warnings=r['input_warnings'],
                    member_probabilities={k: round(v, 4) for k, v in r['member_probabilities'].items()},
                    geometry={k: round(v, 4) for k, v in r['geometry'].items()})
     # headline = the thresholded decision; a {class: prob} Label would show whichever side is above 50 % instead
     label = f"{r['prediction'].capitalize()} (probability of malignancy {r['probability_malignant']:.3f}, threshold {r['threshold']:.3f})"
-    warn = (WARN_HEAD + ' '.join(r['input_warnings'])) if r['input_warnings'] else ''
+    warn = ('**Warning:** ' + ' '.join(r['input_warnings']) + ' This result may be meaningless.') if r['input_warnings'] else ''
     return label, lesion, cam, summary, warn
 
 
 with gr.Blocks(title='Breast ultrasound lesion classification', delete_cache=(60, 60)) as demo:
-    gr.Markdown('# Breast ultrasound lesion classification\nBenign vs malignant, from one B-mode image. ' + NOTICE)
+    gr.Markdown('# Breast ultrasound lesion classification\nBenign vs malignant, from one B-mode image. '
+                'Only breast ultrasound images are analysed; other pictures are rejected. ' + NOTICE)
     with gr.Row():
         with gr.Column():
-            inp = gr.Image(type='pil', label='Ultrasound image', sources=['upload', 'clipboard'])
+            inp = gr.Image(type='pil', label='Breast ultrasound image', sources=['upload', 'clipboard'])
             btn = gr.Button('Analyse', variant='primary')
             gr.Examples(EXAMPLES, inputs=inp, label='Examples (public CC BY 4.0 images, part of the training data)', cache_examples=False)
         with gr.Column():

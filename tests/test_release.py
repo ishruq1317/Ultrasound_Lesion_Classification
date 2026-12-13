@@ -25,5 +25,6 @@ def test_one_example():
     assert r['prediction'] == 'malignant'
     assert abs(r['probability_malignant'] - REFERENCE) < 0.01, r['probability_malignant']
     assert r['gradcam'].shape == (256, 256) and np.isfinite(r['gradcam']).all()
-    assert r['input_warnings'] == []
-    assert pipe.predict(np.zeros((300, 400), np.uint8), explain=False)['input_warnings']    # blank picture -> warning
+    assert r['accepted'] and r['input_warnings'] == []
+    for odd in (np.zeros((300, 400), np.uint8), np.random.RandomState(0).randint(0, 256, (300, 400, 3)).astype(np.uint8)):
+        assert not pipe.predict(odd)['accepted']                                         # blank and noise pictures are rejected

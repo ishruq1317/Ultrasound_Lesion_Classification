@@ -15,6 +15,7 @@ credentials*.json
 data/
 results/breast/
 *.npz
+!lesionstack/ultrasound_check.npz
 *.pt
 *.pth
 *.ckpt

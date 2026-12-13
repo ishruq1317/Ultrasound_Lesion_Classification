@@ -14,5 +14,5 @@ ap.add_argument('--save-figure', help='save the lesion outline and Grad-CAM pane
 a = ap.parse_args()
 res = Pipeline.from_pretrained(a.model).predict(a.image, explain=bool(a.save_figure))
 print(json.dumps({k: v for k, v in res.items() if not isinstance(v, np.ndarray)}, indent=1))
-if a.save_figure:
+if a.save_figure and res["accepted"]:                                   # a rejected image has no lesion outline or map
     Image.fromarray(np.hstack(render(res))).save(a.save_figure)
