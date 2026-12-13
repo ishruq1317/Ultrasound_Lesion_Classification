@@ -25,3 +25,5 @@ def test_one_example():
     assert r['prediction'] == 'malignant'
     assert abs(r['probability_malignant'] - REFERENCE) < 0.01, r['probability_malignant']
     assert r['gradcam'].shape == (256, 256) and np.isfinite(r['gradcam']).all()
+    assert r['input_warnings'] == []
+    assert pipe.predict(np.zeros((300, 400), np.uint8), explain=False)['input_warnings']    # blank picture -> warning

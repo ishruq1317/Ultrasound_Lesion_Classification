@@ -161,7 +161,9 @@ Pretrained starting weights: DINOv3 ViT-L/16 (DINOv3 License), ConvNeXt-Tiny and
 
 - Diagnosis, screening, triage, second opinions or any other decision about a real person.
 - Replacing or overruling a clinician, or being presented to patients as a medical result.
-- Images other than B-mode breast ultrasound with one visible lesion (it does not check whether a lesion is present).
+- Images other than B-mode breast ultrasound with one visible lesion. The model always answers benign or malignant. A simple
+  input check (`input_warnings`: no confident lesion, much colour, or a mostly bright picture) adds a warning, but it is not a
+  detector and some other pictures pass it.
 - Claims about performance on a new hospital, scanner or population without a new evaluation there.
 
 ## How to cite

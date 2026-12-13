@@ -19,6 +19,8 @@ PIPE = Pipeline(folder, device='cuda' if os.environ.get('ACCELERATOR') == 'zero'
 EXAMPLES = sorted(glob.glob(os.path.join(folder, 'examples', '*.png')))
 NOTICE = ('**Research and teaching demo only. Not a medical device and not for diagnosis or treatment decisions.** '
           'Do not upload images that identify a person.')
+WARN_HEAD = ('**Warning: this may not be a breast ultrasound image with a lesion, so this result may be meaningless.** '
+             'The model always answers benign or malignant, whatever the picture. ')
 
 
 @spaces.GPU(duration=30)
@@ -28,12 +30,13 @@ def predict(image):
     r = PIPE.predict(image)
     lesion, cam = render(r)
     summary = dict(prediction=r['prediction'], probability_malignant=round(r['probability_malignant'], 4),
-                   threshold=round(r['threshold'], 4), lesion_found=r['lesion_found'],
+                   threshold=round(r['threshold'], 4), lesion_found=r['lesion_found'], input_warnings=r['input_warnings'],
                    member_probabilities={k: round(v, 4) for k, v in r['member_probabilities'].items()},
                    geometry={k: round(v, 4) for k, v in r['geometry'].items()})
     # headline = the thresholded decision; a {class: prob} Label would show whichever side is above 50 % instead
     label = f"{r['prediction'].capitalize()} (probability of malignancy {r['probability_malignant']:.3f}, threshold {r['threshold']:.3f})"
-    return label, lesion, cam, summary
+    warn = (WARN_HEAD + ' '.join(r['input_warnings'])) if r['input_warnings'] else ''
+    return label, lesion, cam, summary, warn
 
 
 with gr.Blocks(title='Breast ultrasound lesion classification', delete_cache=(60, 60)) as demo:
@@ -45,11 +48,12 @@ with gr.Blocks(title='Breast ultrasound lesion classification', delete_cache=(60
             gr.Examples(EXAMPLES, inputs=inp, label='Examples (public CC BY 4.0 images, part of the training data)', cache_examples=False)
         with gr.Column():
             lab = gr.Label(label='Prediction')
+            wrn = gr.Markdown()
             with gr.Row():
                 o1 = gr.Image(label='Lesion found (green outline)')
                 o2 = gr.Image(label='Grad-CAM, ConvNeXt-Tiny crop member')
             js = gr.JSON(label='Details')
-    btn.click(predict, inp, [lab, o1, o2, js], api_name='predict')
+    btn.click(predict, inp, [lab, o1, o2, js, wrn], api_name='predict')   # new outputs go last: the website reads data[0..3]
     gr.Markdown('Release build of the final-year design project model (seed-42 members, external AUROC 0.904 on 2,301 images '
                 'from two hospitals not used in training). Grad-CAM maps are approximate and do not prove what the model uses. '
                 'Built with DINOv3. Code: github.com/ishruq1317/Ultrasound_Lesion_Classification')

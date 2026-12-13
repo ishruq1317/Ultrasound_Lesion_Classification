@@ -29,8 +29,8 @@ def _load(model, path):
     return model.eval()
 
 
-def read_image(image):
-    """Path, PIL image or numpy array -> uint8 grey array."""
+def read_image(image, grey=True):
+    """Path, PIL image or numpy array -> uint8 grey array (grey=False: uint8 grey or RGB array, before the grey conversion)."""
     if isinstance(image, (str, os.PathLike)):
         image = Image.open(image)
     if isinstance(image, Image.Image):
@@ -38,7 +38,26 @@ def read_image(image):
     image = np.asarray(image)
     if image.dtype != np.uint8:
         image = np.clip(image, 0, 255).astype(np.uint8)
+    if not grey:
+        return image[..., :3] if image.ndim == 3 else image
     return to_gray(image)
+
+
+# Input check: a warning, not a block (the model always answers). On the 6,370 lesion images of the six study datasets the
+# largest values were 0.17 (colour) and 0.43 (bright) and the lesion finder never needed its fallback, so none is warned.
+COLOUR_FRAC, BRIGHT_FRAC = 0.25, 0.5
+
+
+def input_warnings(rgb, g, no_lesion):
+    """Reasons to doubt that the input is a breast ultrasound image with a lesion; empty list = no warning."""
+    w = []
+    if no_lesion:
+        w.append('No clear lesion was found in the image.')
+    if rgb.ndim == 3 and (rgb.max(2).astype(np.int16) - rgb.min(2) > 30).mean() > COLOUR_FRAC:
+        w.append('The image has a lot of colour, but breast ultrasound (B-mode) images are grey.')
+    if (g > 200).mean() > BRIGHT_FRAC:
+        w.append('Most of the image is bright, unlike an ultrasound scan.')
+    return w
 
 
 class Pipeline:
@@ -94,7 +113,8 @@ class Pipeline:
         return cam / cam.max() if cam.max() > 0 else cam
 
     def predict(self, image, explain=True):
-        g = read_image(image)
+        rgb = read_image(image, grey=False)
+        g = to_gray(rgb)
         whole, hbox, _ = harmonise(g, S, return_mask=True)
         prob_map = self._lesion_prob(whole)
         box, fallback = lesion_box(prob_map)
@@ -112,7 +132,8 @@ class Pipeline:
         out = dict(probability_malignant=p, threshold=self.threshold, prediction='malignant' if p >= self.threshold else 'benign',
                    member_probabilities={k: float(1 / (1 + np.exp(-v))) for k, v in logits.items()}, member_logits=logits,
                    geometry={k: geo[k] for k in GEO}, lesion_found=box is not None, lesion_box_fallback=bool(fallback),
-                   lesion_box_original=[int(Y0), int(Y1), int(X0), int(X1)], whole=whole, lesion_map=prob_map, crop=sq)
+                   lesion_box_original=[int(Y0), int(Y1), int(X0), int(X1)], whole=whole, lesion_map=prob_map, crop=sq,
+                   input_warnings=input_warnings(rgb, g, box is None or fallback))
         if explain:
             out['gradcam'] = self._gradcam(self.cfg['cam_member'], sq, sign=1 if p >= self.threshold else -1)
         return out

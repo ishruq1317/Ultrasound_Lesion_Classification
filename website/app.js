@@ -14,6 +14,10 @@ function setStatus(text, kind = '') { status.textContent = text; status.classNam
 function show(r, kind) {
   $('placeholder').hidden = true; $('out').hidden = false;
   $('kind').textContent = kind;
+  const w = r.input_warnings || [];
+  $('inwarn').hidden = !w.length;
+  $('inwarn').textContent = w.length ? 'Warning: this may not be a breast ultrasound image with a lesion, so this result may be ' +
+    'meaningless. The model always answers benign or malignant, whatever the picture. ' + w.join(' ') : '';
   const p = r.probability_malignant, t = r.threshold;
   $('verdict').innerHTML = `<span class="${r.prediction}">${r.prediction === 'malignant' ? 'Malignant' : 'Benign'}</span>`;
   $('barfill').style.width = `${(p * 100).toFixed(1)}%`;
